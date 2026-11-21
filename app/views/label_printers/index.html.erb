@@ -14,6 +14,7 @@
       <thead>
         <tr>
           <th><%= l(:field_name) %></th>
+          <th><%= l(:field_qbo_labels_kind) %></th>
           <th><%= l(:field_qbo_labels_agent) %></th>
           <th><%= l(:field_qbo_labels_printer) %></th>
           <th><%= l(:field_qbo_labels_last_seen) %></th>
@@ -25,6 +26,7 @@
         <% @printers.each do |printer| %>
           <tr>
             <td class="name"><%= printer.name %></td>
+            <td class="kind"><%= printer.kind_label %></td>
             <td>
               <% if printer.online? %>
                 <span class="status-online"><%= l(:label_qbo_labels_online) %></span>
@@ -81,9 +83,9 @@
         <% @jobs.each do |job| %>
           <tr>
             <td><%= format_time(job.created_at) %></td>
-            <td class="lines"><%= safe_join(job.lines.map { |line| h(line) }, tag.br) %></td>
+            <td class="lines"><%= safe_join(job.description_lines.map { |line| h(line) }, tag.br) %></td>
             <td><%= job.copies %></td>
-            <td><%= job.source_type.present? ? l("label_qbo_labels_source_#{job.source_type}") + " #{job.source_id}" : '-' %></td>
+            <td><%= job.source_type.present? ? t("label_qbo_labels_source_#{job.source_type}", default: job.source_type.humanize) + " #{job.source_id}" : '-' %></td>
             <td><%= job.user ? link_to_user(job.user) : '-' %></td>
             <td><%= job.label_printer&.name %></td>
             <td class="status-<%= job.status %>">

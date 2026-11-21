@@ -20,8 +20,8 @@ module QboLabelsTestHelper
     end
   end
 
-  def create_printer(name: 'Parts room', active: true)
-    printer = LabelPrinter.new(name: name, active: active)
+  def create_printer(name: 'Parts room', active: true, kind: 'label')
+    printer = LabelPrinter.new(name: name, active: active, kind: kind)
     token = printer.generate_token
     printer.save!
     [printer, token]
@@ -29,6 +29,16 @@ module QboLabelsTestHelper
 
   def create_job(printer, lines: %w[SMITH E1234], status: 'queued', user: User.find(2), **attributes)
     LabelJob.create!({ label_printer: printer, user: user, lines: lines, status: status }.merge(attributes))
+  end
+
+  # A black and white PNG of that size (what a receipt printer prints)
+  def png(width: LabelJob::RECEIPT_WIDTH, height: 40)
+    chunk = lambda do |type, data|
+      [data.bytesize].pack('N') + type + data + [Zlib.crc32(type + data)].pack('N')
+    end
+    rows = ("\x00".b + ("\x00".b * ((width + 7) / 8))) * height
+    LabelJob::PNG_SIGNATURE + chunk.call('IHDR', [width, height, 1, 0, 0, 0, 0].pack('NNCCCCC')) +
+      chunk.call('IDAT', Zlib::Deflate.deflate(rows)) + chunk.call('IEND', ''.b)
   end
 
   # A customer, without sending it to QuickBooks

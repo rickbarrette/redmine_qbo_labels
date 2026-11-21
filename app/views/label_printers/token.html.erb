@@ -9,6 +9,24 @@
   <pre class="qbo-label-token"><%= @printer.token %></pre>
 
   <p><%= l(:text_qbo_labels_compose_intro) %></p>
+<% if @printer.receipt? %>
+<pre class="qbo-label-token">services:
+  receipt-agent:
+    build: https://github.com/rickbarrette/redmine_qbo_label_agent.git
+    restart: always
+    network_mode: host
+    environment:
+      REDMINE_URL: <%= redmine_url %>
+      AGENT_TOKEN: <%= @printer.token %>
+      PRINTER_TYPE: star
+      # The receipt printer's address (reserve it for the printer on the router)
+      PRINTER: tcp://192.168.0.101
+      # full or partial
+      CUT: full
+      # DEBUG, INFO or WARNING
+      LOG_LEVEL: INFO
+</pre>
+<% else %>
 <pre class="qbo-label-token">services:
   label-agent:
     build: https://github.com/rickbarrette/redmine_qbo_label_agent.git
@@ -24,7 +42,8 @@
       # DEBUG, INFO or WARNING
       LOG_LEVEL: INFO
 </pre>
-  <p><em class="info"><%= l(:text_qbo_labels_compose_after) %></em></p>
+<% end %>
+  <p><em class="info"><%= l(@printer.receipt? ? :text_qbo_labels_compose_after_receipt : :text_qbo_labels_compose_after) %></em></p>
 </div>
 
 <p><%= link_to l(:button_back), label_printers_path %></p>

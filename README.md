@@ -16,6 +16,21 @@ Prints part labels on a Brother QL label printer from Redmine: the customer's la
 
 The print dialog follows the label until it's printed, or says why it wasn't (no labels in the printer, cover open, printer not found). A label the agent doesn't pick up within 10 minutes (it's offline) is dropped, so it doesn't print hours later.
 
+## Receipt printers
+
+A printer can also be a **receipt printer** (Star TSP100III, 80mm, e.g. TSP143IIILAN): choose *Receipt printer* as its type. Receipt printers aren't offered for labels; they print the pictures other plugins send them, e.g. [redmine_qbo_tickets](https://github.com/rickbarrette/redmine_qbo_tickets)' key tickets, through the same print agent (with `PRINTER_TYPE: star`). The Label printers page shows them with their status and what they printed.
+
+### For other plugins
+
+```ruby
+printer = LabelPrinter.active.receipts.sorted.first
+job = LabelJob.queue_image(printer: printer, png: png_data, title: 'Key ticket: SMITH',
+                           user: User.current, copies: 1, source_type: 'appointment', source_id: 12)
+job.persisted? # else job.errors
+```
+
+The picture is a PNG 576 dots wide (72mm at 203 dpi), black and white, up to 2 MB; it's printed as it is and cut off. Follow the job by its status (`queued`, `printing`, `printed`, `failed`, `expired`), as `label_job_path` does for labels.
+
 ## Requirements
 
 * Redmine 7

@@ -8,10 +8,14 @@
 #
 #THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-# A label printer, reached through the print agent on its network. The agent signs in with a token and asks
-# for labels every couple of seconds (LabelAgentController).
+# A printer, reached through the print agent on its network. The agent signs in with a token and asks for
+# print jobs every couple of seconds (LabelAgentController).
+#
+# A printer is a label printer (Brother QL: the part labels printed from the Print label dialog) or a receipt
+# printer (Star, 80mm: prints the pictures other plugins send it, see LabelJob.queue_image).
 class LabelPrinter < ApplicationRecord
   TOKEN_PREFIX = 'qbl_'
+  KINDS = %w[label receipt].freeze
   # The agent counts as online when it asked for labels within this time
   ONLINE_WITHIN = 30.seconds
   # How often an agent's polls update last_seen_at (saves a write every 2 seconds)
@@ -21,9 +25,12 @@ class LabelPrinter < ApplicationRecord
 
   validates :name, presence: true, length: { maximum: 60 }, uniqueness: { case_sensitive: false }
   validates :token_digest, presence: true
+  validates :kind, inclusion: { in: KINDS }
 
   scope :active, -> { where(active: true) }
   scope :sorted, -> { order(:name) }
+  scope :labels, -> { where(kind: 'label') }
+  scope :receipts, -> { where(kind: 'receipt') }
 
   attr_reader :token
 
@@ -43,6 +50,14 @@ class LabelPrinter < ApplicationRecord
     @token = "#{TOKEN_PREFIX}#{SecureRandom.base58(32)}"
     self.token_digest = self.class.digest(@token)
     @token
+  end
+
+  def receipt?
+    kind == 'receipt'
+  end
+
+  def kind_label
+    I18n.t("label_qbo_labels_kind_#{kind}")
   end
 
   def online?

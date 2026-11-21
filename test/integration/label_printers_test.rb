@@ -32,6 +32,18 @@ class LabelPrintersTest < Redmine::IntegrationTest
     assert_not_includes response.body, token
   end
 
+  def test_a_receipt_printer_gets_the_star_compose_file
+    log_user('admin', 'admin')
+    post '/label_printers', params: { label_printer: { name: 'Front desk', kind: 'receipt', active: '1' } }
+    assert_response :success
+    assert LabelPrinter.find_by(name: 'Front desk').receipt?
+    assert_includes response.body, 'PRINTER_TYPE: star'
+    assert_not_includes response.body, 'QL-820NWB'
+
+    get '/label_printers'
+    assert_includes response.body, 'Receipt printer'
+  end
+
   def test_new_token
     printer, token = create_printer
     log_user('admin', 'admin')

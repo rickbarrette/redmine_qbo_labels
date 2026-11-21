@@ -5,6 +5,11 @@
     <em class="info"><%= l(:text_qbo_labels_printer_name) %></em>
   </p>
   <p>
+    <%= f.select :kind, LabelPrinter::KINDS.map { |kind| [l("label_qbo_labels_kind_#{kind}"), kind] },
+                 { label: :field_qbo_labels_kind }, required: true %>
+    <em class="info"><%= l(:text_qbo_labels_printer_kind) %></em>
+  </p>
+  <p>
     <%= f.check_box :active %>
     <em class="info"><%= l(:text_qbo_labels_printer_active) %></em>
   </p>

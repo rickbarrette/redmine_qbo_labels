@@ -8,8 +8,8 @@
 #
 #THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-# Administration » Label printers: the printers (one print agent each), their agents' tokens and status, and
-# the labels printed lately
+# Administration » Label printers: the label and receipt printers (one print agent each), their agents' tokens
+# and status, and what they printed lately
 class LabelPrintersController < ApplicationController
   layout 'admin'
   self.main_menu = false
@@ -21,7 +21,7 @@ class LabelPrintersController < ApplicationController
   def index
     @printers = LabelPrinter.sorted.to_a
     LabelJob.expire_lapsed
-    @jobs = LabelJob.recent.includes(:label_printer, :user).limit(50)
+    @jobs = LabelJob.recent.without_image.includes(:label_printer, :user).limit(50)
   end
 
   def new
@@ -71,7 +71,7 @@ class LabelPrintersController < ApplicationController
   end
 
   def printer_params
-    params.require(:label_printer).permit(:name, :active)
+    params.require(:label_printer).permit(:name, :kind, :active)
   end
 
   # The token is only ever shown here, right after it's made

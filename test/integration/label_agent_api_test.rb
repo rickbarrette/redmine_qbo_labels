@@ -52,6 +52,16 @@ class LabelAgentApiTest < Redmine::IntegrationTest
     assert_nil response.parsed_body['job']
   end
 
+  def test_poll_hands_out_a_picture
+    receipt, token = create_printer(name: 'Front desk', kind: 'receipt')
+    job = LabelJob.queue_image(printer: receipt, png: png, title: 'Ticket')
+    post '/label_agent/poll', params: '{}', headers: headers(token)
+    json = response.parsed_body['job']
+    assert_equal job.id, json['id']
+    assert_equal png, Base64.strict_decode64(json['image'])
+    assert_nil json['lines']
+  end
+
   def test_poll_records_what_the_agent_says
     post '/label_agent/poll', headers: headers,
          params: { agent: { version: '2026.11.0', printer_model: 'QL-820NWB', printer_address: '192.168.0.100:9100',

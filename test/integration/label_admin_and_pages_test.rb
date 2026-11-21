@@ -67,6 +67,16 @@ class LabelAdminAndPagesTest < Redmine::IntegrationTest
     assert_equal 'expired', lapsed.reload.status
   end
 
+  def test_the_printers_page_lists_pictures_by_title
+    receipt, = create_printer(name: 'Front desk', kind: 'receipt')
+    LabelJob.queue_image(printer: receipt, png: png, title: 'Key ticket: SMITH', source_type: 'ticket', source_id: 3)
+    log_user('admin', 'admin')
+    get '/label_printers'
+    assert_response :success
+    assert_includes response.body, 'Key ticket: SMITH'
+    assert_includes response.body, 'Ticket 3'
+  end
+
   # ---- the print dialog ----
 
   def test_copies_and_printer

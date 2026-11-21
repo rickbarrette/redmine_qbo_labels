@@ -108,6 +108,18 @@ class LabelJobsTest < Redmine::IntegrationTest
     assert_nil job.source_type
   end
 
+  def test_receipt_printers_arent_offered_for_labels
+    receipt, = create_printer(name: 'Front desk', kind: 'receipt')
+    log_user('jsmith', 'jsmith')
+    get '/label_jobs/new', params: { source_type: 'issue', source_id: 1 }, xhr: true
+    assert_not_includes response.body, 'Front desk'
+
+    @printer.update!(active: false)
+    get '/issues/1'
+    assert_select '.qbo-label-sidebar', 0
+    assert receipt.active?
+  end
+
   def test_no_link_without_an_active_printer
     @printer.update!(active: false)
     log_user('jsmith', 'jsmith')

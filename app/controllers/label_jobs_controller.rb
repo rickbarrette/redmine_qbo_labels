@@ -9,9 +9,9 @@
 #THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 # The Print label dialog: opened from an issue, estimate, invoice, customer or appointment, or blank from the
-# sidebar (new), sends the label to a printer's
-# queue (create), and follows it until it's printed (show, polled by the dialog). The dialog asks for show's
-# JSON with an Accept header, not a .json URL: Redmine treats .json as the REST API, without the session.
+# sidebar (new), sends the label to a label printer's queue (create), and follows it until it's printed (show,
+# polled by the dialog; other plugins follow their receipt printer jobs with it too). The dialog asks for
+# show's JSON with an Accept header, not a .json URL: Redmine treats .json as the REST API, without the session.
 class LabelJobsController < ApplicationController
   before_action :authorize_global
   before_action :find_source, only: [:new, :create]
@@ -55,6 +55,6 @@ class LabelJobsController < ApplicationController
   end
 
   def find_printers
-    @printers = LabelPrinter.active.sorted.to_a
+    @printers = LabelPrinter.active.labels.sorted.to_a
   end
 end

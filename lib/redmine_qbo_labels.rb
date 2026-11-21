@@ -23,8 +23,8 @@ module RedmineQboLabels
     end
   end
 
-  # Whether the current user may print labels and there's a printer to print on
+  # Whether the current user may print labels and there's a label printer to print on
   def self.printing_available?
-    User.current.allowed_to?(:print_labels, nil, global: true) && LabelPrinter.active.exists?
+    User.current.allowed_to?(:print_labels, nil, global: true) && LabelPrinter.active.labels.exists?
   end
 end
