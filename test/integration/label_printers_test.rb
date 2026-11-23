@@ -26,6 +26,9 @@ class LabelPrintersTest < Redmine::IntegrationTest
     token = css_select('pre.qbo-label-token').first.text.strip
     assert LabelPrinter.authenticate(token)
     assert_includes response.body, 'AGENT_TOKEN'
+    # The published image, not a build on the shop's computer
+    assert_includes response.body, 'image: barrettefab/redmine-qbo-label-agent:latest'
+    assert_not_includes response.body, 'build:'
     assert_equal 'no-store', response.headers['Cache-Control']
 
     get '/label_printers'
@@ -38,6 +41,7 @@ class LabelPrintersTest < Redmine::IntegrationTest
     assert_response :success
     assert LabelPrinter.find_by(name: 'Front desk').receipt?
     assert_includes response.body, 'PRINTER_TYPE: star'
+    assert_includes response.body, 'image: barrettefab/redmine-qbo-label-agent:latest'
     assert_not_includes response.body, 'QL-820NWB'
 
     get '/label_printers'

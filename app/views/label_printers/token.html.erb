@@ -12,7 +12,7 @@
 <% if @printer.receipt? %>
 <pre class="qbo-label-token">services:
   receipt-agent:
-    build: https://github.com/rickbarrette/redmine_qbo_label_agent.git
+    image: barrettefab/redmine-qbo-label-agent:latest
     restart: always
     network_mode: host
     environment:
@@ -29,7 +29,7 @@
 <% else %>
 <pre class="qbo-label-token">services:
   label-agent:
-    build: https://github.com/rickbarrette/redmine_qbo_label_agent.git
+    image: barrettefab/redmine-qbo-label-agent:latest
     restart: always
     # Host networking lets the agent find the printer on the local network (Bonjour/mDNS)
     network_mode: host
