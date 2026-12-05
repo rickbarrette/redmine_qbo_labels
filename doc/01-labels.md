@@ -1,6 +1,6 @@
 # Part labels
 
-Part labels show the customer's last name and the PO number the parts were ordered with, in big letters that can be read from across the shop.
+Part labels show the customer's last name and the PO number the parts were ordered with, in big letters that can be read from across the shop. Every part is labeled as soon as it's received and checked against the estimate ([Receive & Label Parts](sop:Sales#Step%206:%20Receive%20&%20Label%20Parts)).
 
 ```
 ┌──────────────────────┐
