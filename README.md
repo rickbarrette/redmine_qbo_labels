@@ -31,6 +31,10 @@ job.persisted? # else job.errors
 
 The picture is a PNG 576 dots wide (72mm at 203 dpi), black and white, up to 2 MB; it's printed as it is and cut off. Follow the job by its status (`queued`, `printing`, `printed`, `failed`, `expired`), as `label_job_path` does for labels.
 
+## Staff guide
+
+A how-to guide for shop staff is in [doc/](doc/). With a redmine_qbo newer than 2026.12.0, redmine_qbo's `{{qbo_doc_index}}` wiki macro lists its pages with redmine_qbo's own, and each opens in the project's wiki.
+
 ## Requirements
 
 * Redmine 7
