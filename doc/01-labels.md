@@ -1,6 +1,6 @@
 # Part labels
 
-Part labels show the customer's last name and the PO number the parts were ordered with, in big letters that can be read from across the shop. Every part is labeled as soon as it's received and checked against the estimate ([Receive & Label Parts](sop:Sales#Step%206:%20Receive%20&%20Label%20Parts)).
+Part labels show the customer's last name and the PO number the parts were ordered with, in big letters that can be read from across the shop.
 
 ```
 ┌──────────────────────┐
@@ -12,7 +12,7 @@ Part labels show the customer's last name and the PO number the parts were order
 ## Printing a label
 
 * **Print label** in the top-right actions of a work order, estimate or invoice fills the label in from it.
-* The **Labels** section in the sidebar works on every page. It fills the label in from the customer, estimate, invoice, appointment or work order you're looking at. Anywhere else it's blank, ready to type.
+* The **Labels** section in the sidebar works on every page. It fills the label in from the customer, estimate, invoice or work order you're looking at (and an appointment, with the calendar installed). Anywhere else it's blank, ready to type.
 
 Before printing you can change either line and pick how many copies (up to 10). The preview shows the label exactly as it will print.
 
