@@ -11,7 +11,7 @@ Redmine::Plugin.register :redmine_qbo_labels do
 
   # Customers, estimates and invoices live in redmine_qbo
   begin
-    requires_redmine_plugin :redmine_qbo, version_or_higher: '2026.11.0'
+    requires_redmine_plugin :redmine_qbo, version_or_higher: '2026.12.1'
   rescue Redmine::PluginNotFound
     raise 'Please install the redmine_qbo plugin (https://github.com/rickbarrette/redmine_qbo)'
   end
