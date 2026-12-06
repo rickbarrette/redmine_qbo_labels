@@ -42,10 +42,22 @@ class LabelImageJobTest < ActiveSupport::TestCase
     assert_equal 'queued', job.status
   end
 
-  def test_pictures_print_only_on_receipt_printers
+  def test_receipt_pictures_dont_fit_a_label_printer
     job = LabelJob.queue_image(printer: @label, png: png, title: 'Ticket')
     assert_not job.persisted?
-    assert_includes job.errors.full_messages.join, 'receipt printer'
+    assert_includes job.errors.full_messages.join, '696 dots wide'
+  end
+
+  def test_label_printers_take_roll_wide_pictures_up_to_the_longest_label
+    job = LabelJob.queue_image(printer: @label, png: png(width: 696, height: 300), title: 'Shelf label: Brake cleaner',
+                               source_type: 'purchase_label', source_id: 3)
+    assert job.persisted?, job.errors.full_messages.inspect
+    assert_equal 1200, LabelJob.max_label_image_height # 4in at 300 dpi
+    too_long = LabelJob.queue_image(printer: @label, png: png(width: 696, height: 1201), title: 'X')
+    assert_not too_long.persisted?
+    assert_includes too_long.errors.full_messages.join, 'longest label'
+    # ... and roll-wide pictures don't fit a receipt printer
+    assert_not LabelJob.queue_image(printer: @receipt, png: png(width: 696, height: 300), title: 'X').persisted?
   end
 
   def test_labels_print_only_on_label_printers

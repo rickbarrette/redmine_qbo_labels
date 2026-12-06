@@ -29,7 +29,11 @@ job = LabelJob.queue_image(printer: printer, png: png_data, title: 'Key ticket: 
 job.persisted? # else job.errors
 ```
 
-The picture is a PNG 576 dots wide (72mm at 203 dpi), black and white, up to 2 MB; it's printed as it is and cut off. Follow the job by its status (`queued`, `printing`, `printed`, `failed`, `expired`), as `label_job_path` does for labels.
+The picture is a PNG 576 dots wide (72mm at 203 dpi), black and white, up to 2 MB; it's printed as it is and cut off.
+
+Label printers take pictures too (e.g. [redmine_qbo_purchase_requests](https://github.com/rickbarrette/redmine_qbo_purchase_requests)' shelf labels): a PNG 696 dots wide (the 62mm roll at 300 dpi), printed across the roll as it is, and no longer than the longest label (`LabelJob.max_label_image_height`, 1200 dots for 4in). Use `LabelPrinter.active.labels`. They need print agent 2026.12.0 or later.
+
+Follow the job by its status (`queued`, `printing`, `printed`, `failed`, `expired`), as `label_job_path` does for labels.
 
 ## Staff guide
 

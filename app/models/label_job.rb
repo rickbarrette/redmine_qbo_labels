@@ -8,7 +8,7 @@
 #
 #THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-# A print job: a label's lines for a label printer, or a picture (PNG) for a receipt printer. Queued until the
+# A print job: a label's lines for a label printer, or a picture (PNG) for either kind of printer. Queued until the
 # printer's agent picks it up (printing), then printed or failed; one its agent never picks up expires
 # (RedmineQboLabels::Settings.job_expiry), so it doesn't print long after it was asked for.
 class LabelJob < ApplicationRecord
@@ -23,6 +23,10 @@ class LabelJob < ApplicationRecord
   KEEP_FOR = 30.days
   # Pictures for receipt printers: PNGs this wide (dots: 72mm at 203 dpi) and at most this big
   RECEIPT_WIDTH = 576
+  # Pictures for label printers: as wide as the 62mm roll (dots at 300 dpi), printed across it, and at most as
+  # long as the longest label
+  LABEL_WIDTH = 696
+  LABEL_DPI = 300
   MAX_IMAGE_BYTES = 2.megabytes
   PNG_SIGNATURE = "\x89PNG\r\n\x1A\n".b
 
@@ -51,9 +55,11 @@ class LabelJob < ApplicationRecord
     image.present?
   end
 
-  # Queues a picture on a receipt printer, for other plugins (e.g. redmine_qbo_tickets' key tickets): a PNG,
-  # RECEIPT_WIDTH dots wide and black and white, printed as it is and cut off. The job can be followed with
-  # label_job_path (JSON, like the Print label dialog does). Returns the job, saved unless it's invalid.
+  # Queues a picture, for other plugins: a black and white PNG, printed as it is and cut off. On a receipt printer
+  # (e.g. redmine_qbo_tickets' key tickets) it's RECEIPT_WIDTH dots wide; on a label printer (e.g.
+  # redmine_qbo_purchase_requests' shelf labels) LABEL_WIDTH dots wide, printed across the roll, and no taller
+  # than the longest label (.max_label_image_height). The job can be followed with label_job_path (JSON, like the
+  # Print label dialog does). Returns the job, saved unless it's invalid.
   #
   #   LabelJob.queue_image(printer: LabelPrinter.active.receipts.first, png: data, title: 'Key ticket: SMITH',
   #                        user: User.current, source_type: 'appointment', source_id: 12)
@@ -64,6 +70,11 @@ class LabelJob < ApplicationRecord
               copies: copies, source_type: source_type, source_id: source_id&.to_s)
     job.save
     job
+  end
+
+  # The tallest picture a label printer takes (dots): the longest label (the plugin's settings)
+  def self.max_label_image_height
+    (RedmineQboLabels::Settings.max_length_in * LABEL_DPI).floor
   end
 
   # The next queued label for a printer, marked as printing, or nil. Lapsed jobs are expired first.
@@ -127,20 +138,27 @@ class LabelJob < ApplicationRecord
     self.lines = lines.reject(&:blank?)
   end
 
-  # A PNG of the receipt's width, on a receipt printer
+  # A PNG of the receipt's width on a receipt printer, or of the roll's width (and no longer than the longest
+  # label) on a label printer
   def validate_image
-    if label_printer && !label_printer.receipt?
-      errors.add(:base, :qbo_labels_image_needs_receipt_printer)
-    elsif image.bytesize > MAX_IMAGE_BYTES || !image.b.start_with?(PNG_SIGNATURE)
+    if image.bytesize > MAX_IMAGE_BYTES || !image.b.start_with?(PNG_SIGNATURE)
       errors.add(:base, :qbo_labels_invalid_image)
-    elsif png_width != RECEIPT_WIDTH
-      errors.add(:base, :qbo_labels_image_width, count: RECEIPT_WIDTH)
+    elsif label_printer.nil? || label_printer.receipt?
+      errors.add(:base, :qbo_labels_image_width, count: RECEIPT_WIDTH) if png_width != RECEIPT_WIDTH
+    elsif png_width != LABEL_WIDTH
+      errors.add(:base, :qbo_labels_image_width, count: LABEL_WIDTH)
+    elsif png_height.to_i > self.class.max_label_image_height
+      errors.add(:base, :qbo_labels_image_too_long, count: RedmineQboLabels::Settings.max_length_in)
     end
   end
 
-  # The width in a PNG's header (IHDR, right after the signature)
+  # The width and height in a PNG's header (IHDR, right after the signature)
   def png_width
     image.b.byteslice(16, 4)&.unpack1('N')
+  end
+
+  def png_height
+    image.b.byteslice(20, 4)&.unpack1('N')
   end
 
   def validate_lines

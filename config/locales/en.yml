@@ -91,6 +91,6 @@ en:
         qbo_labels_no_text: "The label has no text"
         qbo_labels_text_too_long: "The label can have up to 4 lines of %{count} characters"
         qbo_labels_lines_need_label_printer: "Labels print on a label printer, not a receipt printer"
-        qbo_labels_image_needs_receipt_printer: "Pictures print on a receipt printer, not a label printer"
         qbo_labels_invalid_image: "The picture isn't a PNG of 2 MB or less"
         qbo_labels_image_width: "The picture has to be %{count} dots wide"
+        qbo_labels_image_too_long: "The picture is longer than the longest label (%{count} in)"
