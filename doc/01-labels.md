@@ -6,7 +6,7 @@ Part labels show the customer's last name and the PO number the parts were order
 
 ## Printing a label
 
-* **Print label** in the top-right actions of a work order, estimate or invoice fills the label in from it.
+* **Print label** fills the label in from a work order, estimate or invoice. On a work order it's in the top-right actions; on an estimate or invoice it's in the **Actions** menu (the **⋯** under the title).
 * The **Labels** section in the sidebar works on every page. It fills the label in from the customer, estimate, invoice or work order you're looking at. Anywhere else it's blank, ready to type.
 
 Before printing you can change either line and pick how many copies (up to 10). The preview shows the label exactly as it will print.
