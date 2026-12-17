@@ -21,7 +21,11 @@ module RedmineQboLabels
       # How often the print agent asks for labels (seconds)
       'poll_seconds' => '2',
       # Write the agent's polls and the print dialog's status checks to the Redmine log (for debugging)
-      'log_requests' => '0'
+      'log_requests' => '0',
+      # A new roll's length (metres), until rolls that ran out give a measured one: a DK-2205 roll (62mm
+      # continuous, Brother's or compatible) is 100ft, 30.48m; a 3 1/8in x 230ft receipt roll is 70.1m
+      'label_roll_m' => '30.48',
+      'receipt_roll_m' => '70.1'
     }.freeze
 
     MM_PER_INCH = 25.4
@@ -56,6 +60,12 @@ module RedmineQboLabels
 
     def self.poll_seconds
       clamp(values['poll_seconds'], DEFAULTS['poll_seconds'], 1, 60)
+    end
+
+    # A new roll's nominal length for a kind of printer (mm)
+    def self.roll_mm(kind)
+      key = kind.to_s == 'receipt' ? 'receipt_roll_m' : 'label_roll_m'
+      (clamp(values[key], DEFAULTS[key], 1.0, 1000.0) * 1000).round
     end
 
     def self.log_requests?

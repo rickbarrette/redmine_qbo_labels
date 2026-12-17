@@ -22,6 +22,17 @@
 </fieldset>
 
 <fieldset class="box tabular">
+  <legend><%= l(:label_qbo_labels_paper_settings) %></legend>
+  <% { 'label' => 'label_roll_m', 'receipt' => 'receipt_roll_m' }.each do |kind, key| %>
+    <p>
+      <label for="qbo_labels_<%= key %>"><%= l("field_qbo_labels_#{kind}_roll") %></label>
+      <%= number_field_tag field.call(key), s.roll_mm(kind) / 1000.0, id: "qbo_labels_#{key}", min: 1, max: 1000, step: 0.01, style: 'width: 6em' %>
+      <em class="info"><%= l(:text_qbo_labels_roll_length) %></em>
+    </p>
+  <% end %>
+</fieldset>
+
+<fieldset class="box tabular">
   <legend><%= l(:label_qbo_labels_agent_settings) %></legend>
   <p>
     <label for="qbo_labels_poll"><%= l(:field_qbo_labels_poll_seconds) %></label>

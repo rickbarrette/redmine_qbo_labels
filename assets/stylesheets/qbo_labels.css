@@ -108,3 +108,17 @@ pre.qbo-label-token { white-space: pre-wrap; word-break: break-all; }
   #qbo-label-dialog .tabular p { padding-left: 0; }
   #qbo-label-dialog .tabular label { width: auto; margin-left: 0; display: block; text-align: left; float: none; }
 }
+
+/* Administration » Label printers » Paper */
+.label-paper h3 .paper-state,
+table.label-printers .paper-state { font-size: .85em; font-weight: bold; margin-left: .5em; }
+.paper-state.paper-ok { color: #1a7f37; }
+.paper-state.paper-low { color: #b35900; }
+.paper-state.paper-out { color: #c22; }
+.paper-state.paper-unknown { color: #888; font-weight: normal; }
+.label-paper table.paper-figures { width: 100%; margin-bottom: 1em; }
+.label-paper table.paper-figures th { text-align: left; width: 12em; vertical-align: top; }
+.label-paper .paper-bar { width: 16em; max-width: 100%; height: .6em; background: #e5e5e5; border-radius: 3px; overflow: hidden; margin: .25em 0; }
+.label-paper .paper-bar div { height: 100%; background: #628db6; }
+.label-paper table.label-paper-months { max-width: 40em; }
+.label-paper ul.label-paper-events { margin-top: 0; }

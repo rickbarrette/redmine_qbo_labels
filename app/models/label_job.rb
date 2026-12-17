@@ -99,10 +99,15 @@ class LabelJob < ApplicationRecord
     where(created_at: ...KEEP_FOR.ago).delete_all
   end
 
-  # The agent's report: printed, or failed with why
-  def finish!(printed:, error: nil)
-    update!(status: printed ? 'printed' : 'failed', finished_at: Time.current,
-            error: printed ? nil : error.to_s.truncate(1000).presence || I18n.t(:text_qbo_labels_job_failed))
+  # The agent's report: printed (with the paper it used, from agents that say), or failed with why
+  def finish!(printed:, error: nil, paper_mm: nil, pieces: nil)
+    used = printed && paper_mm.present?
+    transaction do
+      update!(status: printed ? 'printed' : 'failed', finished_at: Time.current,
+              error: printed ? nil : error.to_s.truncate(1000).presence || I18n.t(:text_qbo_labels_job_failed),
+              paper_mm: used ? paper_mm.to_i : nil, pieces: used ? pieces.to_i : nil)
+      label_printer.paper_used!(paper_mm: paper_mm, pieces: pieces) if used
+    end
   end
 
   # What the agent needs to print it: a label's lines, or a picture (base64 PNG)

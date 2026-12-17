@@ -22,6 +22,11 @@ class LabelPrinter < ApplicationRecord
   SEEN_RESOLUTION = 15.seconds
 
   has_many :label_jobs, dependent: :delete_all
+  has_many :paper_events, class_name: 'LabelPaperEvent', dependent: :delete_all
+  has_many :print_days, class_name: 'LabelPrintDay', dependent: :delete_all
+
+  # The roll, as the agent reports it ('unknown' when the printer doesn't say: nothing changes)
+  PAPER_STATES = %w[ok low out].freeze
 
   validates :name, presence: true, length: { maximum: 60 }, uniqueness: { case_sensitive: false }
   validates :token_digest, presence: true
@@ -79,9 +84,66 @@ class LabelPrinter < ApplicationRecord
       end
     end
     update_columns(changes.merge(updated_at: Time.current)) if changes.any?
+    paper_reported!(agent['paper']) if agent.is_a?(Hash) && agent.key?('paper')
+  end
+
+  # The agent's word on the roll. Running out is recorded with what printed on the roll; paper coming back after
+  # that is a new roll. 'unknown' (a printer that doesn't answer status requests) changes nothing.
+  def paper_reported!(state)
+    state = state.to_s
+    return unless PAPER_STATES.include?(state) && state != paper_state
+
+    was = paper_state
+    transaction do
+      if state == 'out'
+        record_paper_event!('out')
+      elsif was == 'out'
+        start_new_roll!('loaded')
+      elsif state == 'low'
+        record_paper_event!('low')
+      end
+      update_columns(paper_state: state, paper_state_at: Time.current)
+    end
+  end
+
+  # Someone says a new roll went in (Administration » Label printers » Paper)
+  def new_roll!(user:)
+    transaction { start_new_roll!('replaced', user: user) }
+  end
+
+  # A printed job's paper, from its agent's report: on the roll, in all, and on today's row
+  def paper_used!(paper_mm:, pieces:)
+    paper_mm = paper_mm.to_i.clamp(0, 10_000)
+    pieces = pieces.to_i.clamp(0, 100)
+    self.class.update_counters(id, roll_paper_mm: paper_mm, roll_pieces: pieces,
+                                   paper_mm_total: paper_mm, pieces_total: pieces)
+    LabelPrintDay.add!(self, paper_mm: paper_mm, pieces: pieces)
+    update_column(:roll_started_at, Time.current) if roll_started_at.nil?
+  end
+
+  def paper_usage
+    @paper_usage ||= LabelPaperUsage.new(self)
   end
 
   def to_s
     name
+  end
+
+  private
+
+  def record_paper_event!(kind, user: nil)
+    reload_paper_counts
+    paper_events.create!(kind: kind, user: user, roll_paper_mm: roll_paper_mm, roll_pieces: roll_pieces)
+  end
+
+  def start_new_roll!(kind, user: nil)
+    record_paper_event!(kind, user: user)
+    update_columns(roll_paper_mm: 0, roll_pieces: 0, roll_started_at: Time.current, rolls_used: rolls_used + 1)
+  end
+
+  # The counters as stored now: jobs add to them with update_counters, which this object doesn't see
+  def reload_paper_counts
+    fresh = self.class.where(id: id).pick(:roll_paper_mm, :roll_pieces, :rolls_used)
+    self.roll_paper_mm, self.roll_pieces, self.rolls_used = fresh if fresh
   end
 end

@@ -17,7 +17,10 @@ RedmineApp::Application.routes.draw do
   resources :label_printers, except: [:show] do
     member do
       post :regenerate_token
+      post :new_roll
     end
+    # Paper: rolls, usage and estimates (also JSON, with an admin's API key)
+    get :paper, on: :collection
   end
 
   # Print agent API (token authenticated, see LabelAgentController)

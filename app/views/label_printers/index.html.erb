@@ -1,6 +1,7 @@
 <%# Administration » Label printers %>
 <div class="contextual">
   <%= link_to sprite_icon('add', l(:label_qbo_labels_new_printer)), new_label_printer_path, class: 'icon icon-add' %>
+  <%= link_to sprite_icon('document', l(:label_qbo_labels_paper_usage)), paper_label_printers_path, class: 'icon icon-document' %>
   <%= link_to sprite_icon('settings', l(:label_settings)), plugin_settings_path('redmine_qbo_labels'), class: 'icon icon-settings' %>
 </div>
 
@@ -17,6 +18,7 @@
           <th><%= l(:field_qbo_labels_kind) %></th>
           <th><%= l(:field_qbo_labels_agent) %></th>
           <th><%= l(:field_qbo_labels_printer) %></th>
+          <th><%= l(:label_qbo_labels_paper) %></th>
           <th><%= l(:field_qbo_labels_last_seen) %></th>
           <th><%= l(:field_active) %></th>
           <th></th>
@@ -42,6 +44,11 @@
                 <span class="qbo-label-muted"><%= l(:label_qbo_labels_printer_not_found) %></span>
               <% end %>
               <% if printer.printer_status.present? %><br><small><%= printer.printer_status %></small><% end %>
+            </td>
+            <td class="paper">
+              <%= link_to l("label_qbo_labels_paper_#{printer.paper_state || 'unknown'}"), paper_label_printers_path(anchor: "paper-#{printer.id}"),
+                          class: "paper-state paper-#{printer.paper_state || 'unknown'}" %>
+              <br><small><%= l(:label_qbo_labels_roll_used, percent: printer.paper_usage.roll_used_percent) %></small>
             </td>
             <td>
               <%= printer.last_seen_at ? format_time(printer.last_seen_at) : '-' %>

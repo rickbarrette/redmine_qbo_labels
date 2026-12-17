@@ -35,6 +35,27 @@ Label printers take pictures too (e.g. [redmine_qbo_purchase_requests](https://g
 
 Follow the job by its status (`queued`, `printing`, `printed`, `failed`, `expired`), as `label_job_path` does for labels.
 
+## Paper
+
+**Administration » Label printers » Paper usage** counts each printer's rolls, so you know how fast a shop goes
+through paper and when the next roll is due (print agent 2026.12.1 or later):
+
+* **Rolls running out and coming back.** The agent checks the printer every minute (every 10 seconds while it's out)
+  and says whether paper is in, low (Star printers with a near-end sensor) or out. Paper back after running out is
+  a new roll, counted by itself. Press **New roll** for a roll changed before it ran out, or on a printer that
+  doesn't answer status requests.
+* **Paper per job.** The agent reports the paper each printed job used: a label's length plus the roll's feed
+  margins (about 3mm before and after), a die-cut label with its gap, a receipt's length (without the feed to the
+  cutter). Each printer keeps the paper on its current roll and in all, and a row a day kept for good (labels go
+  after 30 days).
+* **Estimates.** A roll's length is the nominal one from the settings until rolls run out; then it's the average
+  paper counted on the last 5 that did, so it tunes itself to what the agent counts. From that and the last 30
+  days' printing: how far through the roll the printer is, when it runs out, and rolls a month. A month-by-month
+  table gives jobs, pieces, paper and new rolls.
+
+The same figures are JSON at `/label_printers/paper.json` (an administrator's API key, with the REST API on), and
+from `bundle exec rake redmine_qbo_labels:paper RAILS_ENV=production` on one line, for scripts.
+
 ## Staff guide
 
 A how-to guide for shop staff is in [doc/](doc/). redmine_qbo's `{{qbo_doc_index}}` wiki macro lists its pages with redmine_qbo's own, and each opens in the project's wiki.
@@ -79,6 +100,8 @@ With more than one printer, the print dialog asks which one.
 * **Capital letters**: print the lines in capitals (default on).
 * **Check for labels every**: how often the agents ask Redmine for labels (default 2 seconds; they pick up a change within a poll).
 * **Give up on a label after**: how long a label waits for an offline agent (default 10 minutes).
+* **Label roll** / **Receipt roll**: a new roll's length in metres, used until rolls that run out give a measured
+  one (defaults: 30.48 for a 100ft DK-2205 roll, 70.1 for a 3 1/8in x 230ft receipt roll).
 * **Log label printer requests**: the agents' polls and the print dialog's status checks are left out of the Redmine log, since they come every couple of seconds. Turn this on to see them (and what each poll handed out) while debugging, and off when done. Warnings (such as an agent with a wrong token) and errors are always logged.
 
 ## How it works
@@ -86,8 +109,9 @@ With more than one printer, the print dialog asks which one.
 * `LabelJob`: a label waiting for its printer (*queued*), taken by the agent (*printing*), then *printed*, *failed* (with the printer's error) or *not printed* (expired). Labels are kept 30 days; the latest 50 are on the Label printers page.
 * `LabelPrinter`: a printer and its agent's token (only a SHA-256 digest is stored), and what the agent last said about itself and the printer.
 * The agent's API (`LabelAgentController`), with the token as `Authorization: Bearer <token>`:
-  * `POST /label_agent/poll` `{ "agent": { "version", "printer_model", "printer_address", "printer_status" } }` (agent optional) returns `{ "job": { "id", "lines", "copies", "min_length_mm", "max_length_mm" } | null, "poll_seconds" }`
-  * `POST /label_agent/jobs/:id/result` `{ "status": "printed" | "failed", "error": "..." }`
+  * `POST /label_agent/poll` `{ "agent": { "version", "printer_model", "printer_address", "printer_status", "paper" } }` (agent optional; `paper`: `ok`, `low`, `out` or `unknown`) returns `{ "job": { "id", "lines", "copies", "min_length_mm", "max_length_mm" } | null, "poll_seconds" }`
+  * `POST /label_agent/jobs/:id/result` `{ "status": "printed" | "failed", "error": "...", "paper_mm", "pieces" }` (the paper a printed job used)
+* `LabelPaperEvent` (rolls out, low, loaded, replaced), `LabelPrintDay` (printing per printer per day) and `LabelPaperUsage` (the figures).
 * The label is drawn by the agent; the print dialog draws its preview the same way, with the same font (`assets/javascripts/qbo_labels.js` and the agent's `label_agent/label.py`; keep them in step).
 
 The label font is DejaVu Sans Bold, cut down to Latin letters (see `assets/fonts/LICENSE`).

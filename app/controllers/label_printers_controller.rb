@@ -16,12 +16,29 @@ class LabelPrintersController < ApplicationController
   menu_item :label_printers
 
   before_action :require_admin
-  before_action :find_printer, only: [:edit, :update, :destroy, :regenerate_token]
+  before_action :find_printer, only: [:edit, :update, :destroy, :regenerate_token, :new_roll]
+  accept_api_auth :paper
 
   def index
     @printers = LabelPrinter.sorted.to_a
     LabelJob.expire_lapsed
     @jobs = LabelJob.recent.without_image.includes(:label_printer, :user).limit(50)
+  end
+
+  # Paper: each printer's roll, how fast it's used and its months (Administration » Label printers » Paper)
+  def paper
+    @printers = LabelPrinter.sorted.to_a
+    respond_to do |format|
+      format.html
+      format.json { render json: { printers: @printers.map(&:paper_usage), generated_at: Time.current } }
+    end
+  end
+
+  # A roll changed that the agent couldn't see (its printer doesn't report status, or it was swapped early)
+  def new_roll
+    @printer.new_roll!(user: User.current)
+    flash[:notice] = l(:notice_qbo_labels_new_roll, name: @printer.name)
+    redirect_to paper_label_printers_path
   end
 
   def new

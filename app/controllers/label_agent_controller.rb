@@ -13,9 +13,11 @@
 # asks for the next label every couple of seconds, prints it, and reports back.
 #
 #   POST /label_agent/poll              { "agent": { "version", "printer_model", "printer_address",
-#                                                     "printer_status" } }  (agent is optional)
+#                                                     "printer_status", "paper" } }  (agent is optional;
+#                                                     paper: ok, low, out or unknown)
 #     => { "job": { "id", "lines", "copies", "max_length_mm", "min_length_mm" } | null, "poll_seconds" }
-#   POST /label_agent/jobs/:id/result   { "status": "printed" | "failed", "error": "..." }
+#   POST /label_agent/jobs/:id/result   { "status": "printed" | "failed", "error": "...",
+#                                         "paper_mm": 64, "pieces": 1 }  (paper the job used, when printed)
 #     => { "ok": true }
 class LabelAgentController < ActionController::API
   before_action :authenticate_agent
@@ -32,7 +34,10 @@ class LabelAgentController < ActionController::API
     return render(json: { error: 'not found' }, status: :not_found) unless job
 
     # A repeated report (the agent retrying after a dropped connection) changes nothing
-    job.finish!(printed: params[:status] == 'printed', error: params[:error]) unless job.finished?
+    unless job.finished?
+      job.finish!(printed: params[:status] == 'printed', error: params[:error],
+                  paper_mm: params[:paper_mm].presence, pieces: params[:pieces])
+    end
     log_request("job #{job.id} #{job.status}#{" (#{job.error})" if job.error.present?}")
     render json: { ok: true, status: job.status }
   end
@@ -50,7 +55,7 @@ class LabelAgentController < ActionController::API
 
   def agent_params
     agent = params[:agent]
-    agent.respond_to?(:permit) ? agent.permit(:version, :printer_model, :printer_address, :printer_status).to_h : nil
+    agent.respond_to?(:permit) ? agent.permit(:version, :printer_model, :printer_address, :printer_status, :paper).to_h : nil
   end
 
   def log_request(message)

@@ -1,0 +1,87 @@
+<%# Administration » Label printers » Paper: each printer's roll, how fast it's used and its months %>
+<% metres = ->(mm) { l(:label_qbo_labels_metres, value: number_with_precision(mm.to_i / 1000.0, precision: 1, delimiter: ',')) } %>
+<div class="contextual">
+  <%= link_to sprite_icon('document', l(:label_label_printer_plural)), label_printers_path, class: 'icon icon-document' %>
+  <%= link_to 'JSON', paper_label_printers_path(format: 'json'), class: 'icon icon-download' %>
+</div>
+
+<h2><%= link_to l(:label_label_printer_plural), label_printers_path %> &#187; <%= l(:label_qbo_labels_paper_usage) %></h2>
+<p class="qbo-label-muted"><%= l(:text_qbo_labels_paper_intro) %></p>
+
+<% if @printers.empty? %>
+  <p class="nodata"><%= l(:text_qbo_labels_no_printers_admin) %></p>
+<% end %>
+
+<% @printers.each do |printer| %>
+  <% usage = printer.paper_usage %>
+  <div class="box label-paper" id="paper-<%= printer.id %>">
+    <div class="contextual">
+      <%= link_to sprite_icon('add', l(:button_qbo_labels_new_roll)), new_roll_label_printer_path(printer), method: :post,
+                  class: 'icon icon-add', data: { confirm: l(:text_qbo_labels_new_roll_confirm) } %>
+    </div>
+    <h3><%= printer.name %> <small class="qbo-label-muted"><%= printer.kind_label %></small>
+      <span class="paper-state paper-<%= printer.paper_state || 'unknown' %>"><%= l("label_qbo_labels_paper_#{printer.paper_state || 'unknown'}") %></span></h3>
+    <% if printer.paper_mm_total.zero? && printer.paper_events.none? %>
+      <p class="qbo-label-muted"><%= l(:text_qbo_labels_paper_old_agent) %></p>
+    <% end %>
+
+    <table class="attributes paper-figures">
+      <tr>
+        <th><%= l(:field_qbo_labels_roll) %></th>
+        <td>
+          <span data-roll-used="<%= usage.roll_used_percent %>"><%= l(:label_qbo_labels_roll_used, percent: usage.roll_used_percent) %></span>
+          <div class="paper-bar"><div style="width: <%= usage.roll_used_percent.clamp(0, 100) %>%"></div></div>
+          <small><%= l(:field_qbo_labels_roll_printed) %>: <%= metres.call(printer.roll_paper_mm) %>, <%= printer.roll_pieces %> <%= l(:field_qbo_labels_pieces).downcase %>
+            <% if printer.roll_started_at %>&middot; <%= l(:field_qbo_labels_roll_started) %> <%= format_date(printer.roll_started_at) %><% end %></small>
+        </td>
+        <th><%= l(:field_qbo_labels_roll_left) %></th>
+        <td data-days-left><%= (days = usage.days_left_on_roll) ? l('datetime.distance_in_words.x_days', count: days) : '-' %></td>
+      </tr>
+      <tr>
+        <th><%= l(:field_qbo_labels_roll_length) %></th>
+        <td data-roll-length><%= metres.call(usage.roll_mm) %>
+          <small class="qbo-label-muted">(<%= l(usage.roll_measured? ? :label_qbo_labels_roll_length_measured : :label_qbo_labels_roll_length_nominal) %>)</small></td>
+        <th><%= l(:field_qbo_labels_rolls_used) %></th>
+        <td data-rolls-used><%= printer.rolls_used %></td>
+      </tr>
+      <tr>
+        <th><%= l(:field_qbo_labels_per_day) %></th>
+        <td><%= (rate = usage.mm_per_day) ? metres.call(rate) : '-' %></td>
+        <th><%= l(:field_qbo_labels_rolls_per_month) %></th>
+        <td data-rolls-per-month><%= usage.rolls_per_month || '-' %></td>
+      </tr>
+    </table>
+
+    <% months = usage.months %>
+    <% if months.any? %>
+      <table class="list label-paper-months">
+        <thead><tr>
+          <th><%= l(:field_qbo_labels_month) %></th><th><%= l(:field_qbo_labels_prints) %></th><th><%= l(:field_qbo_labels_pieces) %></th>
+          <th><%= l(:field_qbo_labels_paper_length) %></th><th><%= l(:field_qbo_labels_new_rolls) %></th>
+        </tr></thead>
+        <tbody>
+          <% months.each do |month| %>
+            <tr>
+              <td><%= month[:month].strftime('%B %Y') %></td>
+              <td><%= month[:prints] %></td>
+              <td><%= month[:pieces] %></td>
+              <td><%= metres.call(month[:paper_mm]) %></td>
+              <td><%= month[:rolls] %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% end %>
+
+    <% events = printer.paper_events.recent.includes(:user).limit(10) %>
+    <% if events.any? %>
+      <p><strong><%= l(:label_qbo_labels_recent_paper_events) %></strong></p>
+      <ul class="label-paper-events">
+        <% events.each do |event| %>
+          <li><%= format_time(event.created_at) %>: <%= event.kind_label %>
+            <small class="qbo-label-muted">(<%= metres.call(event.roll_paper_mm) %>, <%= event.roll_pieces %> <%= l(:field_qbo_labels_pieces).downcase %><%= ", #{event.user.name}" if event.user %>)</small></li>
+        <% end %>
+      </ul>
+    <% end %>
+  </div>
+<% end %>

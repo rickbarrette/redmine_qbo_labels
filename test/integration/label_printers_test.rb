@@ -61,4 +61,47 @@ class LabelPrintersTest < Redmine::IntegrationTest
     get '/label_printers'
     assert_response :forbidden
   end
+
+  def test_paper_page_shows_each_roll_and_counts_a_new_roll_by_hand
+    LabelPaperEvent.delete_all
+    LabelPrintDay.delete_all
+    printer, = create_printer
+    printer.paper_reported!('ok')
+    2.times { create_job(printer, status: 'printing').finish!(printed: true, paper_mm: 7_620, pieces: 100) }
+    log_user('admin', 'admin')
+
+    get '/label_printers'
+    assert_select 'td.paper a.paper-ok', text: 'Paper in'
+    assert_select 'td.paper small', text: '50% of the roll used'
+
+    get '/label_printers/paper'
+    assert_response :success
+    assert_select "#paper-#{printer.id} [data-roll-used='50']"
+    assert_select "#paper-#{printer.id} [data-roll-length]", text: /30.5 m/
+    assert_select "#paper-#{printer.id} table.label-paper-months tbody tr", 1
+
+    post "/label_printers/#{printer.id}/new_roll"
+    assert_redirected_to '/label_printers/paper'
+    assert_equal [1, 0], printer.reload.slice(:rolls_used, :roll_paper_mm).values
+    assert_equal 'replaced', printer.paper_events.last.kind
+  end
+
+  def test_paper_json_with_an_admins_api_key
+    printer, = create_printer
+    with_settings rest_api_enabled: '1' do
+      get '/label_printers/paper.json', headers: { 'X-Redmine-API-Key' => User.find(1).api_key }
+      assert_response :success
+      json = response.parsed_body['printers'].first
+      assert_equal [printer.name, 'label', 30_480], [json['name'], json['kind'], json['roll_length_mm']]
+
+      get '/label_printers/paper.json', headers: { 'X-Redmine-API-Key' => User.find(2).api_key }
+      assert_response :forbidden
+    end
+  end
+
+  def test_only_admins_see_paper
+    log_user('jsmith', 'jsmith')
+    get '/label_printers/paper'
+    assert_response :forbidden
+  end
 end

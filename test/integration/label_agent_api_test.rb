@@ -92,6 +92,25 @@ class LabelAgentApiTest < Redmine::IntegrationTest
     assert_equal 'Error: No media', job.error
   end
 
+  def test_agents_report_the_paper_each_job_used_and_the_roll
+    post '/label_agent/poll', params: { agent: { version: '2026.12.1', paper: 'ok' } }.to_json, headers: headers
+    assert_equal 'ok', @printer.reload.paper_state
+
+    job = create_job(@printer, status: 'printing')
+    post "/label_agent/jobs/#{job.id}/result", params: { status: 'printed', paper_mm: 64, pieces: 1 }.to_json, headers: headers
+    assert_response :success
+    assert_equal [64, 1], job.reload.slice(:paper_mm, :pieces).values
+    assert_equal 64, @printer.reload.roll_paper_mm
+    # A repeated report doesn't count twice
+    post "/label_agent/jobs/#{job.id}/result", params: { status: 'printed', paper_mm: 64, pieces: 1 }.to_json, headers: headers
+    assert_equal 64, @printer.reload.roll_paper_mm
+
+    post '/label_agent/poll', params: { agent: { paper: 'out' } }.to_json, headers: headers
+    post '/label_agent/poll', params: { agent: { paper: 'ok' } }.to_json, headers: headers
+    assert_equal %w[out loaded], @printer.paper_events.order(:id).pluck(:kind)
+    assert_equal [0, 1], @printer.reload.slice(:roll_paper_mm, :rolls_used).values
+  end
+
   def test_an_agent_only_reports_on_its_own_printers_labels
     other, = create_printer(name: 'Shop')
     job = create_job(other)

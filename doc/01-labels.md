@@ -35,3 +35,10 @@ The print dialog follows the label until it's printed, or says why not:
 | **The printer's agent is offline** | The label waits a few minutes for it to come back. If it doesn't, the label shows **Not printed** and is dropped, so it doesn't print hours later. |
 | **The printer reported an error** | For example no labels in the printer, the cover is open, or the printer wasn't found. Fix it and print again. |
 | **Lost contact with Redmine** | Check the printer before printing again, so you don't get two. |
+
+## When a roll runs out
+
+Put a new roll in and close the cover. The printer says it has paper again, and Redmine counts the new roll by
+itself. If you change a roll **before** it runs out (or swap to a different size), tell an administrator, who
+presses **New roll** for that printer, so the count stays right.
+
