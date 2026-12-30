@@ -37,7 +37,7 @@ class LabelPrintersController < ApplicationController
   # A roll changed that the agent couldn't see (its printer doesn't report status, or it was swapped early)
   def new_roll
     @printer.new_roll!(user: User.current)
-    flash[:notice] = l(:notice_qbo_labels_new_roll, name: @printer.name)
+    flash[:notice] = ERB::Util.h(l(:notice_qbo_labels_new_roll, name: @printer.name))
     redirect_to paper_label_printers_path
   end
 
