@@ -48,6 +48,39 @@ class LabelPrintersTest < Redmine::IntegrationTest
     assert_includes response.body, 'Receipt printer'
   end
 
+  def test_compose_files_need_no_changes_and_have_copy_buttons
+    log_user('admin', 'admin')
+    { 'label' => 'label-agent', 'receipt' => 'receipt-agent' }.each do |kind, service|
+      post '/label_printers', params: { label_printer: { name: "P #{kind}", kind: kind, active: '1' } }
+      assert_select '.pre-wrapper[data-controller=clipboard] a[data-action="clipboard#copyPre"] + pre[data-clipboard-target=pre]', 2
+      token, compose = css_select('pre.qbo-label-token').map(&:text)
+      service = YAML.safe_load(compose).dig('services', service)
+      assert_equal ['host', token, false],
+                   [service['network_mode'], service['environment']['AGENT_TOKEN'], service['environment'].key?('PRINTER')]
+    end
+  end
+
+  def test_pick_a_printer
+    printer, = create_printer
+    log_user('admin', 'admin')
+    get "/label_printers/#{printer.id}/edit"
+    assert_select '#label_printer_picked_printer_id', 0
+    found = [{ 'id' => 'a', 'name' => 'QL <b>820</b>', 'host' => '192.0.2.5' }, { 'id' => 'b', 'name' => 'QL', 'host' => '192.0.2.6' }]
+    printer.update_columns(printer_fixed: false, found_printers: found)
+    get '/label_printers'
+    assert_select 'a.status-offline', text: 'Pick a printer'
+    get "/label_printers/#{printer.id}/edit"
+    assert_select '#label_printer_picked_printer_id option', 3
+    assert_select 'option[value=a]', text: 'QL <b>820</b>, 192.0.2.5'
+    patch "/label_printers/#{printer.id}", params: { label_printer: { picked_printer_id: 'b' } }
+    assert_equal 'b', printer.reload.agent_printer_id
+    get '/label_printers'
+    assert_select 'a.status-offline', 0
+    printer.update_columns(found_printers: found.first(1))
+    get "/label_printers/#{printer.id}/edit"
+    assert_select 'option[value=b][selected]', text: /not found lately/
+  end
+
   def test_new_token
     printer, token = create_printer
     log_user('admin', 'admin')

@@ -9,6 +9,15 @@
                  { label: :field_qbo_labels_kind }, required: true %>
     <em class="info"><%= l(:text_qbo_labels_printer_kind) %></em>
   </p>
+  <% unless @printer.new_record? || @printer.printer_fixed? %>
+    <p>
+      <%= f.select :picked_printer_id,
+                   @printer.pickable_printers.map { |found| [label_printer_found_label(found), found['id']] },
+                   { label: :field_qbo_labels_printer, include_blank: l(:label_qbo_labels_printer_automatic),
+                     selected: @printer.agent_printer_id } %>
+      <em class="info"><%= l(@printer.pickable_printers.empty? ? :text_qbo_labels_printer_none : :text_qbo_labels_printer_pick) %></em>
+    </p>
+  <% end %>
   <p>
     <%= f.check_box :active %>
     <em class="info"><%= l(:text_qbo_labels_printer_active) %></em>

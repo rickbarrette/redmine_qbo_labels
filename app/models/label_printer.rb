@@ -37,6 +37,9 @@ class LabelPrinter < ApplicationRecord
   scope :labels, -> { where(kind: 'label') }
   scope :receipts, -> { where(kind: 'receipt') }
 
+  MAX_FOUND_PRINTERS = 50
+  serialize :found_printers, coder: JSON
+
   attr_reader :token
 
   def self.digest(token)
@@ -83,8 +86,29 @@ class LabelPrinter < ApplicationRecord
         changes[column] = value if value != self[column]
       end
     end
+    changes.merge!(found_changes(agent)) if agent.is_a?(Hash) && agent.key?('printer_fixed')
     update_columns(changes.merge(updated_at: Time.current)) if changes.any?
     paper_reported!(agent['paper']) if agent.is_a?(Hash) && agent.key?('paper')
+  end
+
+  # The printer the agent should print on: the one picked here, or the one it used last. Nil when its PRINTER setting
+  # decides, or when there's none yet.
+  def agent_printer_id
+    picked_printer_id.presence || found_printer_id.presence unless printer_fixed?
+  end
+
+  # There are printers on the agent's network, and it can't tell which one to use. Its jobs wait meanwhile.
+  def needs_pick?
+    !printer_fixed? && Array(found_printers).any? && Array(found_printers).none? { |found| found['id'] == agent_printer_id } &&
+      (agent_printer_id.present? || found_printers.size > 1)
+  end
+
+  # What can be picked: the printers there, and the one in use when it isn't
+  def pickable_printers
+    list = Array(found_printers)
+    return list if agent_printer_id.nil? || list.any? { |found| found['id'] == agent_printer_id }
+
+    list + [{ 'id' => agent_printer_id, 'name' => agent_printer_id, 'host' => printer_address, 'missing' => true }]
   end
 
   # The agent's word on the roll. Running out is recorded with what printed on the roll; paper coming back after
@@ -130,6 +154,17 @@ class LabelPrinter < ApplicationRecord
   end
 
   private
+
+  # What the agent says about the printers on its network (print agent 2027.01.0 and later)
+  def found_changes(agent)
+    list = Array(agent['printers']).grep(Hash).first(MAX_FOUND_PRINTERS).filter_map do |found|
+      { 'id' => found['id'].to_s.first(100), 'name' => found['name'].to_s.first(100), 'host' => found['host'].to_s.first(60) } if found['id'].present?
+    end
+    changes = { found_printers: list, printer_fixed: agent['printer_fixed'] != false }
+    # A restarted agent hasn't found its printer yet: it's reminded of it
+    changes[:found_printer_id] = agent['printer'].to_s.first(100) if agent['printer'].present?
+    changes.reject { |column, value| self[column] == value }
+  end
 
   def record_paper_event!(kind, user: nil)
     reload_paper_counts

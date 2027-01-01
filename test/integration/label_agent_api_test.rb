@@ -22,6 +22,51 @@ class LabelAgentApiTest < Redmine::IntegrationTest
     { 'Authorization' => "Bearer #{token}", 'CONTENT_TYPE' => 'application/json' }
   end
 
+  def say(**agent)
+    post '/label_agent/poll', params: { agent: { version: '2027.01.0' }.merge(agent) }.to_json,
+         headers: { 'Authorization' => "Bearer #{@token}", 'CONTENT_TYPE' => 'application/json' }
+    assert_response :success
+    @printer.reload
+    response.parsed_body
+  end
+
+  def test_labels_wait_until_a_printer_is_picked
+    job = create_job(@printer)
+    found = [{ id: 'brw1', name: 'QL-820NWB', host: '192.0.2.5' }, { id: 'brw2', name: 'QL-820NWB', host: '192.0.2.6' }, 'junk', { id: '' }]
+    answer = say(printer_fixed: false, printer: nil, printers: found)
+    assert @printer.needs_pick?
+    assert_equal({ 'job' => nil, 'printer' => nil }, answer.slice('job', 'printer'))
+    assert_equal %w[brw1 brw2], @printer.found_printers.pluck('id')
+
+    @printer.update!(picked_printer_id: 'brw2')
+    answer = say(printer_fixed: false, printer: nil, printers: found)
+    assert_equal ['brw2', job.id], [answer['printer'], answer.dig('job', 'id')]
+  end
+
+  def test_labels_wait_while_the_agent_starts
+    create_job(@printer)
+    assert_nil say(printer_fixed: false, printer: nil, printers: [], searching: true)['job']
+    assert say(printer_fixed: false, printer: 'a', printers: [{ id: 'a', name: 'QL', host: '192.0.2.5' }])['job']
+  end
+
+  def test_remembers_the_printer_for_a_restarted_agent
+    say(printer_fixed: false, printer: 'brw1', printers: [{ id: 'brw1', name: 'QL', host: '192.0.2.5' }])
+    assert_not @printer.needs_pick?
+    assert_equal 'brw1', say(printer_fixed: false, printer: nil, printers: [])['printer']
+    assert_not @printer.needs_pick?, 'none there: nothing to pick from'
+    say(printer_fixed: false, printer: nil, printers: [{ id: 'new', name: 'QL', host: '192.0.2.9' }])
+    assert @printer.needs_pick?, 'another printer took its place'
+    assert_nil say(printer_fixed: true, printer: nil, printers: [])['printer']
+  end
+
+  def test_an_older_agent_has_nothing_to_pick
+    create_job(@printer)
+    answer = say(version: '2026.12.2')
+    assert @printer.printer_fixed?
+    assert answer['job']
+    assert_nil answer['printer']
+  end
+
   def test_unknown_token_is_refused
     post '/label_agent/poll', params: '{}', headers: headers('qbl_wrong')
     assert_response :unauthorized

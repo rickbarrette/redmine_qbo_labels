@@ -122,3 +122,5 @@ table.label-printers .paper-state { font-size: .85em; font-weight: bold; margin-
 .label-paper .paper-bar div { height: 100%; background: #628db6; }
 .label-paper table.label-paper-months { max-width: 40em; }
 .label-paper ul.label-paper-events { margin-top: 0; }
+/* Redmine only shows the copy button under the mouse, which a phone doesn't have */
+.qbo-label-copy div.pre-wrapper a.copy-pre-content-link { display: block; }

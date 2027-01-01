@@ -88,7 +88,7 @@ class LabelPrintersController < ApplicationController
   end
 
   def printer_params
-    params.require(:label_printer).permit(:name, :kind, :active)
+    params.require(:label_printer).permit(:name, :kind, :active, :picked_printer_id)
   end
 
   # The token is only ever shown here, right after it's made

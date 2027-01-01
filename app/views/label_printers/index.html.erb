@@ -38,7 +38,9 @@
               <% if printer.agent_version.present? %><br><small><%= l(:label_qbo_labels_agent_version, version: printer.agent_version) %></small><% end %>
             </td>
             <td>
-              <% if printer.printer_model.present? || printer.printer_address.present? %>
+              <% if printer.needs_pick? %>
+                <%= link_to l(:label_qbo_labels_pick_printer), edit_label_printer_path(printer), class: 'status-offline' %>
+              <% elsif printer.printer_model.present? || printer.printer_address.present? %>
                 <%= [printer.printer_model, printer.printer_address].compact_blank.join(' @ ') %>
               <% else %>
                 <span class="qbo-label-muted"><%= l(:label_qbo_labels_printer_not_found) %></span>

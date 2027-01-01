@@ -4,30 +4,39 @@
 
 <div class="flash warning"><%= l(:text_qbo_labels_token_once) %></div>
 
-<div class="box">
+<div class="box wiki qbo-label-copy">
   <p><strong><%= l(:field_qbo_labels_token) %></strong></p>
-  <pre class="qbo-label-token"><%= @printer.token %></pre>
+<div class="pre-wrapper" data-controller="clipboard">
+<%= render 'copy_button' %>
+<pre class="qbo-label-token" data-clipboard-target="pre"><%= @printer.token %></pre>
+</div>
 
   <p><%= l(:text_qbo_labels_compose_intro) %></p>
 <% if @printer.receipt? %>
-<pre class="qbo-label-token">services:
+<div class="pre-wrapper" data-controller="clipboard">
+<%= render 'copy_button' %>
+<pre class="qbo-label-token" data-clipboard-target="pre">services:
   receipt-agent:
     image: gitea.rickbarrette.org/wrenchinu-public/redmine-qbo-label-agent:latest
     restart: always
+    # Host networking lets the agent find the printer on the local network
     network_mode: host
     environment:
       REDMINE_URL: <%= redmine_url %>
       AGENT_TOKEN: <%= @printer.token %>
       PRINTER_TYPE: star
-      # The receipt printer's address (reserve it for the printer on the router)
-      PRINTER: tcp://192.168.0.101
+      # Optional: skip the network search and use this printer
+      # PRINTER: tcp://192.168.0.101
       # full or partial
       CUT: full
       # DEBUG, INFO or WARNING
       LOG_LEVEL: INFO
 </pre>
+</div>
 <% else %>
-<pre class="qbo-label-token">services:
+<div class="pre-wrapper" data-controller="clipboard">
+<%= render 'copy_button' %>
+<pre class="qbo-label-token" data-clipboard-target="pre">services:
   label-agent:
     image: gitea.rickbarrette.org/wrenchinu-public/redmine-qbo-label-agent:latest
     restart: always
@@ -42,6 +51,7 @@
       # DEBUG, INFO or WARNING
       LOG_LEVEL: INFO
 </pre>
+</div>
 <% end %>
   <p><em class="info"><%= l(@printer.receipt? ? :text_qbo_labels_compose_after_receipt : :text_qbo_labels_compose_after) %></em></p>
 </div>

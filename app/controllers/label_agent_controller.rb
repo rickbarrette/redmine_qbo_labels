@@ -24,9 +24,11 @@ class LabelAgentController < ActionController::API
 
   def poll
     @printer.seen!(ip: request.remote_ip, agent: agent_params)
-    job = LabelJob.claim_next(@printer)
+    # Waits while the agent is still searching, or found several printers and nobody has picked one
+    job = agent_params&.dig('searching') || @printer.needs_pick? ? nil : LabelJob.claim_next(@printer)
     log_request(job ? "sent job #{job.id}" : 'no job')
-    render json: { job: job&.to_agent_json, poll_seconds: RedmineQboLabels::Settings.poll_seconds }
+    render json: { job: job&.to_agent_json, poll_seconds: RedmineQboLabels::Settings.poll_seconds,
+                   printer: @printer.agent_printer_id }
   end
 
   def result
@@ -55,7 +57,10 @@ class LabelAgentController < ActionController::API
 
   def agent_params
     agent = params[:agent]
-    agent.respond_to?(:permit) ? agent.permit(:version, :printer_model, :printer_address, :printer_status, :paper).to_h : nil
+    return unless agent.respond_to?(:permit)
+
+    agent.permit(:version, :printer_model, :printer_address, :printer_status, :paper, :printer_fixed, :printer, :searching,
+                 printers: [:id, :name, :host]).to_h
   end
 
   def log_request(message)
