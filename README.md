@@ -1,5 +1,7 @@
 # Redmine QBO Labels
 
+> **No longer updated here.** Version 2027.01.1 and later need redmine_print_agents, which isn't public, so they won't run without it. The last version that works on its own is [2027.01.0](https://github.com/rickbarrette/redmine_qbo_labels/tree/2027.01.0): after cloning, run `git checkout 2027.01.0`.
+
 Prints part labels on a Brother QL label printer from Redmine: the customer's last name and the PO number parts are ordered with, in big bold letters that can be read from across the shop.
 
 ```
