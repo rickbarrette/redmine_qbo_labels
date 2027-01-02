@@ -42,14 +42,14 @@ class LabelJobsTest < Redmine::IntegrationTest
 
   def test_print_queues_the_label
     log_user('jsmith', 'jsmith')
-    assert_difference 'LabelJob.count', 1 do
+    assert_difference 'PrintJob.count', 1 do
       post '/label_jobs', params: { source_type: 'issue', source_id: 1, lines: ['Smith', 'w1'], copies: '2' }, xhr: true
     end
     assert_response :success
-    job = LabelJob.last
+    job = PrintJob.last
     assert_equal %w[SMITH W1], job.lines
     assert_equal 2, job.copies
-    assert_equal @printer, job.label_printer
+    assert_equal @printer, job.printer
     assert_equal 'issue', job.source_type
     assert_equal '1', job.source_id
     assert_includes response.body, "QboLabels.follow"
@@ -60,9 +60,24 @@ class LabelJobsTest < Redmine::IntegrationTest
     assert_equal false, response.parsed_body['finished']
   end
 
+  def test_capitals_can_be_turned_off
+    with_label_settings('uppercase' => '0') do
+      log_user('jsmith', 'jsmith')
+      post '/label_jobs', params: { lines: ['Smith', 'w1'] }, xhr: true
+      assert_equal %w[Smith w1], PrintJob.last.lines
+    end
+  end
+
+  def test_settings_page
+    log_user('admin', 'admin')
+    get '/settings/plugin/redmine_qbo_labels'
+    assert_response :success
+    assert_select 'a[href="/print_agents"]'
+  end
+
   def test_an_empty_label_shows_the_dialog_again
     log_user('jsmith', 'jsmith')
-    assert_no_difference 'LabelJob.count' do
+    assert_no_difference 'PrintJob.count' do
       post '/label_jobs', params: { source_type: 'issue', source_id: 1, lines: ['', ' '] }, xhr: true
     end
     assert_response :success
@@ -103,7 +118,7 @@ class LabelJobsTest < Redmine::IntegrationTest
     assert_no_match(/qbo_label_po_numbers/, response.body)
 
     post '/label_jobs', params: { source_type: '', source_id: '', lines: ['Parts', 'Bin 4'] }, xhr: true
-    job = LabelJob.last
+    job = PrintJob.last
     assert_equal ['PARTS', 'BIN 4'], job.lines
     assert_nil job.source_type
   end

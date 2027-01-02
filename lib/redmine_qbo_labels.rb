@@ -11,10 +11,6 @@
 module RedmineQboLabels
 
   def self.setup
-    # Keep the print agent's 2-second polls (and the print dialog's status checks) out of the log unless
-    # "Log label printer requests" is on
-    Rails::Rack::Logger.prepend(RedmineQboLabels::RequestSilencer)
-
     # Hooks
     RedmineQboLabels::Hooks::ViewHookListener
     RedmineQboLabels::Hooks::DocsHookListener
@@ -26,6 +22,6 @@ module RedmineQboLabels
 
   # Whether the current user may print labels and there's a label printer to print on
   def self.printing_available?
-    User.current.allowed_to?(:print_labels, nil, global: true) && LabelPrinter.active.labels.exists?
+    User.current.allowed_to?(:print_labels, nil, global: true) && AgentPrinter.active.labels.exists?
   end
 end

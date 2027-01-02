@@ -11,71 +11,12 @@
 require File.expand_path('../test_helper', __dir__)
 require File.expand_path('../../../redmine_qbo/test/qbo_fake_service', __dir__)
 
-# Managing printers, the print dialog's limits, and Print label on other plugins' pages
+# The print dialog's limits, and Print label on other plugins' pages
 class LabelAdminAndPagesTest < Redmine::IntegrationTest
   include QboLabelsTestHelper
   include QboFakeServiceHelper
   fixtures :projects, :users, :email_addresses, :members, :member_roles, :roles, :issues, :trackers,
            :projects_trackers, :issue_statuses, :enabled_modules, :enumerations, :workflows
-
-  # ---- printers ----
-
-  def test_a_printer_needs_a_unique_name
-    create_printer
-    log_user('admin', 'admin')
-    get '/label_printers/new'
-    assert_response :success
-    assert_no_difference('LabelPrinter.count') do
-      post '/label_printers', params: { label_printer: { name: 'parts ROOM', active: '1' } }
-    end
-    assert_response :success
-    assert_select '#errorExplanation'
-  end
-
-  def test_editing_and_deleting_a_printer
-    printer, token = create_printer
-    create_job(printer)
-    log_user('admin', 'admin')
-    get "/label_printers/#{printer.id}/edit"
-    assert_response :success
-    patch "/label_printers/#{printer.id}", params: { label_printer: { name: 'Front desk', active: '0' } }
-    assert_redirected_to '/label_printers'
-    assert_equal 'Front desk', printer.reload.name
-    assert_nil LabelPrinter.authenticate(token)
-
-    patch "/label_printers/#{printer.id}", params: { label_printer: { name: '' } }
-    assert_response :success
-    assert_select '#errorExplanation'
-
-    delete "/label_printers/#{printer.id}"
-    assert_redirected_to '/label_printers'
-    assert_equal 0, LabelJob.count
-    get "/label_printers/#{printer.id}/edit"
-    assert_response :not_found
-  end
-
-  def test_the_printers_page_lists_recent_labels_and_expires_lapsed_ones
-    printer, = create_printer
-    lapsed = create_job(printer, lines: ['LAPSED'])
-    lapsed.update_columns(created_at: 1.hour.ago)
-    create_job(printer, lines: ['WAITING'])
-    log_user('admin', 'admin')
-    get '/label_printers'
-    assert_response :success
-    assert_includes response.body, 'LAPSED'
-    assert_includes response.body, 'WAITING'
-    assert_equal 'expired', lapsed.reload.status
-  end
-
-  def test_the_printers_page_lists_pictures_by_title
-    receipt, = create_printer(name: 'Front desk', kind: 'receipt')
-    LabelJob.queue_image(printer: receipt, png: png, title: 'Key ticket: SMITH', source_type: 'ticket', source_id: 3)
-    log_user('admin', 'admin')
-    get '/label_printers'
-    assert_response :success
-    assert_includes response.body, 'Key ticket: SMITH'
-    assert_includes response.body, 'Ticket 3'
-  end
 
   # ---- the print dialog ----
 
@@ -86,18 +27,18 @@ class LabelAdminAndPagesTest < Redmine::IntegrationTest
     Role.find(1).add_permission!(:print_labels)
     log_user('jsmith', 'jsmith')
     post '/label_jobs', params: { lines: ['Parts'], copies: '50', printer_id: parts.id }, xhr: true
-    assert_equal [parts, LabelJob::MAX_COPIES], [LabelJob.last.label_printer, LabelJob.last.copies]
+    assert_equal [parts, PrintJob::MAX_COPIES], [PrintJob.last.printer, PrintJob.last.copies]
 
     # An unknown or inactive printer: the first active one (by name)
-    post '/label_jobs', params: { lines: ['Parts'], copies: '0', printer_id: LabelPrinter.find_by(name: 'Old').id }, xhr: true
-    assert_equal [front, 1], [LabelJob.last.label_printer, LabelJob.last.copies]
+    post '/label_jobs', params: { lines: ['Parts'], copies: '0', printer_id: AgentPrinter.find_by(name: 'Old').id }, xhr: true
+    assert_equal [front, 1], [PrintJob.last.printer, PrintJob.last.copies]
   end
 
   def test_no_printer_no_label
     create_printer(active: false)
     Role.find(1).add_permission!(:print_labels)
     log_user('jsmith', 'jsmith')
-    assert_no_difference('LabelJob.count') do
+    assert_no_difference('PrintJob.count') do
       post '/label_jobs', params: { lines: ['Parts'] }, xhr: true
     end
     assert_response :success

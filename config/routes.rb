@@ -12,19 +12,4 @@ RedmineApp::Application.routes.draw do
 
   # Print label dialog
   resources :label_jobs, only: [:new, :create, :show]
-
-  # Administration » Label printers
-  resources :label_printers, except: [:show] do
-    member do
-      post :regenerate_token
-      post :new_roll
-    end
-    # Paper: rolls, usage and estimates (also JSON, with an admin's API key)
-    get :paper, on: :collection
-  end
-
-  # Print agent API (token authenticated, see LabelAgentController)
-  post 'label_agent/poll', to: 'label_agent#poll', as: :label_agent_poll
-  post 'label_agent/jobs/:id/result', to: 'label_agent#result', as: :label_agent_result
-
 end

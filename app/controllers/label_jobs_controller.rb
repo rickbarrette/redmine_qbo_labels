@@ -24,30 +24,34 @@ class LabelJobsController < ApplicationController
   end
 
   def create
-    @lines = Array(params[:lines]).first(LabelJob::MAX_LINES)
-    @copies = params[:copies].to_i.clamp(1, LabelJob::MAX_COPIES)
+    @lines = Array(params[:lines]).first(PrintJob::MAX_LINES)
+    @copies = params[:copies].to_i.clamp(1, PrintJob::MAX_COPIES)
     printer = @printers.find { |p| p.id == params[:printer_id].to_i } || @printers.first
-    @job = LabelJob.new(label_printer: printer, user: User.current, lines: @lines, copies: @copies,
+    @job = PrintJob.new(printer: printer, user: User.current, lines: capitals(@lines), copies: @copies,
                         source_type: @source.type, source_id: @source.id&.to_s)
     @job.save if printer
     respond_to { |format| format.js }
   end
 
   def show
-    @job = LabelJob.find_by(id: params[:id])
+    @job = PrintJob.find_by(id: params[:id])
     return render_404 unless @job && (@job.user_id == User.current.id || User.current.admin?)
 
-    LabelJob.expire_lapsed unless @job.finished?
+    PrintJob.expire_lapsed unless @job.finished?
     @job.reload
     respond_to do |format|
       format.json do
         render json: { id: @job.id, status: @job.status, status_label: @job.status_label, error: @job.error,
-                       finished: @job.finished?, printer_online: @job.label_printer.online? }
+                       finished: @job.finished?, printer_online: @job.printer.online? }
       end
     end
   end
 
   private
+
+  def capitals(lines)
+    RedmineQboLabels::Settings.uppercase? ? lines.map { |line| line.to_s.upcase } : lines
+  end
 
   def find_source
     @source = RedmineQboLabels::LabelSource.find(params[:source_type], params[:source_id])
@@ -55,6 +59,6 @@ class LabelJobsController < ApplicationController
   end
 
   def find_printers
-    @printers = LabelPrinter.active.labels.sorted.to_a
+    @printers = AgentPrinter.active.labels.sorted.to_a
   end
 end

@@ -1,8 +1,8 @@
 <%# The Print label dialog: the label's lines (filled from the issue, estimate or invoice), a preview drawn
     the way the print agent draws it (assets/javascripts/qbo_labels.js), copies and printer %>
 <div id="qbo-label-dialog"
-     data-max-length-mm="<%= RedmineQboLabels::Settings.max_length_mm %>"
-     data-min-length-mm="<%= RedmineQboLabels::Settings.min_length_mm %>"
+     data-max-length-mm="<%= RedminePrintAgents::Settings.max_length_mm %>"
+     data-min-length-mm="<%= RedminePrintAgents::Settings.min_length_mm %>"
      data-uppercase="<%= RedmineQboLabels::Settings.uppercase? %>"
      data-text-printing="<%= l(:text_qbo_labels_printing) %>"
      data-text-waiting="<%= l(:text_qbo_labels_waiting) %>"
@@ -28,13 +28,13 @@
         <p>
           <label for="qbo_label_line_0"><%= l(:field_qbo_labels_name) %></label>
           <%= text_field_tag 'lines[]', @lines[0], id: 'qbo_label_line_0', class: 'qbo-label-line',
-                             maxlength: LabelJob::MAX_LINE_LENGTH, autocomplete: 'off' %>
+                             maxlength: PrintJob::MAX_LINE_LENGTH, autocomplete: 'off' %>
         </p>
         <p>
           <label for="qbo_label_line_1"><%= l(:field_qbo_labels_po_number) %></label>
           <% suggestions = @source.po_suggestions %>
           <%= text_field_tag 'lines[]', @lines[1], id: 'qbo_label_line_1', class: 'qbo-label-line',
-                             maxlength: LabelJob::MAX_LINE_LENGTH, autocomplete: 'off',
+                             maxlength: PrintJob::MAX_LINE_LENGTH, autocomplete: 'off',
                              list: ('qbo_label_po_numbers' if suggestions.any?),
                              placeholder: ('E1234, I1234, W1234' if @lines[1].blank?) %>
           <% if suggestions.any? %>
@@ -46,7 +46,7 @@
         </p>
         <p>
           <label for="qbo_label_copies"><%= l(:field_qbo_labels_copies) %></label>
-          <%= number_field_tag :copies, @copies, id: 'qbo_label_copies', min: 1, max: LabelJob::MAX_COPIES,
+          <%= number_field_tag :copies, @copies, id: 'qbo_label_copies', min: 1, max: PrintJob::MAX_COPIES,
                                class: 'qbo-label-copies' %>
         </p>
         <% if @printers.size > 1 %>
